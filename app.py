@@ -1,249 +1,315 @@
-import os
 import streamlit as st
+import os
 from RAG import PKKMB_QA
 
-# ==================================
-# PAGE CONFIG
-# ==================================
+# ======================================================
+# KONFIGURASI HALAMAN
+# ======================================================
 
-st.set_page_config(
-    page_title="PKKMB FATISDA AI",
-    layout="wide"
-)
+st.set_page_config(page_title="PKKMB FATISDA AI", layout="wide")
 
-# ==================================
+# ======================================================
+# PALET WARNA RESMI
+# ======================================================
+COLOR_BG_START = "#27153D"
+COLOR_BG_END = "#3E828E"
+COLOR_FAQ_BTN = "#F6B6B7"
+COLOR_USER_BUBBLE = "#FFEBED"
+COLOR_BOT_BUBBLE = "#A6C9B6"
+COLOR_TEXT_DARK = "#27153D"
+
+FAQ_QUESTIONS = [
+    "Apa itu PKKMB FATISDA?",
+    "Kapan jadwal pelaksanaan PKKMB?",
+    "Apa saja perlengkapan yang wajib dibawa?",
+    "Bagaimana ketentuan seragam PKKMB?",
+]
+
+# ======================================================
 # CSS
-# ==================================
+#
+# Catatan perbaikan:
+# - Semua warna dibatasi HANYA pada palet resmi di atas.
+# - div[data-testid="stBottom"] & turunannya dipaksa transparan
+#   agar tidak ada strip hitam bawaan tema Streamlit yang muncul
+#   di sekitar stChatInput / footer.
+# - header/footer/menu bawaan Streamlit dihilangkan total
+#   (display:none), bukan hanya disembunyikan, supaya tidak
+#   menyisakan strip warna gelap kosong.
+# - Bubble chat sekarang dirender DI DALAM st.chat_message,
+#   sehingga tidak ada tag <div> yang bocor/terpotong antar
+#   pemanggilan st.markdown (setiap pesan = satu blok HTML utuh).
+# ======================================================
 
-st.markdown("""
+st.markdown(f"""
 <style>
 
-.stApp{
-    background: linear-gradient(
-        135deg,
-        #27153D 0%,
-        #3E828E 100%
-    );
-}
+#MainMenu{{ display:none; }}
+footer{{ display:none; }}
+header{{ display:none; }}
 
-#MainMenu {visibility:hidden;}
-footer {visibility:hidden;}
-header {visibility:hidden;}
+.stApp{{
+    background: linear-gradient(135deg, {COLOR_BG_START} 0%, {COLOR_BG_END} 100%) !important;
+}}
 
-/* Header */
+.block-container{{
+    padding-top:2rem;
+    padding-bottom:7rem;
+    max-width:900px;
+}}
 
-.title{
+/* ---------- Judul ---------- */
+
+.app-title{{
     text-align:center;
-    color:#FFEBED;
-    font-size:50px;
+    color:{COLOR_USER_BUBBLE};
+    font-size:32px;
     font-weight:700;
-    margin-top:20px;
-}
+    margin-bottom:4px;
+    letter-spacing:-0.3px;
+}}
 
-.subtitle{
+.app-subtitle{{
     text-align:center;
-    color:#FFEBED;
-    font-size:18px;
-    margin-bottom:30px;
-}
+    color:{COLOR_USER_BUBBLE};
+    opacity:0.75;
+    font-size:14px;
+    margin-bottom:20px;
+}}
 
-/* FAQ Button */
+/* ---------- Bubble chat ---------- */
 
-.stButton > button{
-    width:100%;
-    border:none;
-    border-radius:15px;
-    background:#F6B6B7;
-    color:#27153D;
+.user-box{{
+    background:{COLOR_USER_BUBBLE};
+    color:{COLOR_TEXT_DARK};
+    padding:14px 16px;
+    border-radius:16px 16px 4px 16px;
+    font-size:15px;
+    line-height:1.5;
+}}
+
+.bot-box{{
+    background:{COLOR_BOT_BUBBLE};
+    color:{COLOR_TEXT_DARK};
+    padding:14px 16px;
+    border-radius:16px 16px 16px 4px;
+    font-size:15px;
+    line-height:1.5;
+}}
+
+.ref{{
+    font-size:0.8em;
+    color:{COLOR_TEXT_DARK};
+    opacity:0.7;
+    font-style:italic;
+    margin-top:10px;
     font-weight:600;
-    padding:10px;
-}
+}}
 
-/* User Chat */
+/* Hilangkan background bawaan avatar/container st.chat_message
+   supaya warna bubble kustom di atas yang terlihat */
+div[data-testid="stChatMessage"]{{
+    background:transparent !important;
+    padding:4px 0 !important;
+}}
 
-.user-box{
-    background:#FFEBED;
-    color:#27153D;
-    padding:15px;
+/* ---------- Tombol FAQ & Reset ---------- */
+
+div.stButton > button{{
+    width:100%;
+    border-radius:12px;
+    border:none;
+    background:{COLOR_FAQ_BTN};
+    color:{COLOR_TEXT_DARK};
+    font-weight:600;
+    padding:10px 14px;
+    transition:opacity 0.15s ease;
+}}
+
+div.stButton > button:hover{{
+    opacity:0.85;
+    color:{COLOR_TEXT_DARK};
+}}
+
+/* ---------- Chat input (bagian bawah layar) ---------- */
+
+div[data-testid="stBottom"]{{
+    background:transparent !important;
+}}
+
+div[data-testid="stBottom"] > div{{
+    background:transparent !important;
+}}
+
+div[data-testid="stBottomBlockContainer"]{{
+    background:transparent !important;
+}}
+
+div[data-testid="stChatInput"]{{
+    background:#FFFFFF !important;
+    border:1px solid {COLOR_USER_BUBBLE};
     border-radius:16px;
-    margin-bottom:10px;
-}
+}}
 
-/* Bot Chat */
+div[data-testid="stChatInput"] textarea{{
+    background:#FFFFFF !important;
+    color:{COLOR_TEXT_DARK} !important;
+}}
 
-.bot-box{
-    background:#A6C9B6;
-    color:#27153D;
-    padding:15px;
-    border-radius:16px;
-    margin-bottom:15px;
-}
+div[data-testid="stChatInput"] textarea::placeholder{{
+    color:{COLOR_TEXT_DARK};
+    opacity:0.5;
+}}
+
+div[data-testid="stChatInput"] button{{
+    background:{COLOR_BG_END} !important;
+}}
+
+div[data-testid="stChatInput"] button svg{{
+    fill:#FFFFFF !important;
+}}
 
 </style>
 """, unsafe_allow_html=True)
 
-# ==================================
-# LOAD BOT
-# ==================================
+# ======================================================
+# INISIALISASI BOT & STATE
+# ======================================================
 
-@st.cache_resource
-def load_bot():
-
-    api_key = os.getenv("GROQ_API_KEY")
-
-    if not api_key:
-        st.error(
-            "GROQ_API_KEY belum ditemukan."
-        )
-        st.stop()
-
-    bot = PKKMB_QA(
-        api_key=api_key
-    )
-
-    bot.load_documents(".")
-
-    return bot
-
-
-bot = load_bot()
-
-# ==================================
-# SESSION STATE
-# ==================================
+if "bot" not in st.session_state:
+    st.session_state.bot = PKKMB_QA(api_key=os.getenv("GROQ_API_KEY"))
+    st.session_state.bot.load_documents(".")
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-# ==================================
-# HEADER
-# ==================================
+if "pending_prompt" not in st.session_state:
+    st.session_state.pending_prompt = None
 
+# ======================================================
+# JUDUL
+# ======================================================
+
+st.markdown("<div class='app-title'>PKKMB FATISDA AI</div>", unsafe_allow_html=True)
 st.markdown(
-"""
-<div class='title'>
-PKKMB FATISDA AI
-</div>
-
-<div class='subtitle'>
-Tanyakan apa saja tentang PKKMB FATISDA
-</div>
-""",
-unsafe_allow_html=True
+    "<div class='app-subtitle'>Tanya jawab seputar PKKMB FATISDA berbasis dokumen resmi</div>",
+    unsafe_allow_html=True,
 )
 
-# ==================================
-# QUICK QUESTION
-# ==================================
+# ======================================================
+# FUNGSI BANTU: PENANGKAPAN RESPONS BACKEND SECARA AMAN
+#
+# Fungsi ini TIDAK PERNAH melakukan unpacking langsung
+# seperti "ans, src = bot.ask(...)". Semua kemungkinan
+# bentuk hasil (tuple 2 elemen, tuple/list dengan jumlah
+# lain, dict, atau string polos) ditangani secara eksplisit
+# lewat isinstance/len, sehingga error
+# "too many/few values to unpack" tidak akan pernah membuat
+# aplikasi crash lagi, apa pun yang dikembalikan oleh backend.
+# ======================================================
 
-col1, col2 = st.columns(2)
+def safe_ask(bot, question):
+    try:
+        result = bot.ask(question)
+    except Exception as e:
+        return f"Terjadi kesalahan saat memproses pertanyaan: {e}", []
 
-with col1:
-    if st.button("Dresscode"):
-        st.session_state.quick_question = (
-            "Apa dresscode hari pertama?"
-        )
+    answer = "Maaf, format respons dari sistem tidak dikenali."
+    sources = []
 
-with col2:
-    if st.button("Jadwal"):
-        st.session_state.quick_question = (
-            "Kapan PKKMB FATISDA dilaksanakan?"
-        )
+    if isinstance(result, (tuple, list)):
+        if len(result) >= 2:
+            answer, sources = result[0], result[1]
+        elif len(result) == 1:
+            answer, sources = result[0], []
+        # len(result) == 0 -> pakai default di atas
+    elif isinstance(result, dict):
+        answer = result.get("answer", answer)
+        sources = result.get("sources", [])
+    elif isinstance(result, str):
+        answer, sources = result, []
 
-col3, col4 = st.columns(2)
+    if not isinstance(answer, str):
+        answer = str(answer)
 
-with col3:
-    if st.button("Tugas"):
-        st.session_state.quick_question = (
-            "Apa saja tugas PKKMB?"
-        )
+    if not isinstance(sources, (list, tuple, set)):
+        sources = [str(sources)] if sources else []
 
-with col4:
-    if st.button("Kelompok"):
-        st.session_state.quick_question = (
-            "Bagaimana pembagian kelompok?"
-        )
+    sources = [str(s) for s in sources]
 
-st.markdown("<br>", unsafe_allow_html=True)
+    return answer, sources
 
-# ==================================
-# CHAT HISTORY
-# ==================================
 
-for msg in st.session_state.messages:
+def render_message(role, content, sources=None):
+    """Render satu pesan sebagai satu blok HTML utuh di dalam
+    st.chat_message, supaya tidak ada tag <div> yang bocor."""
+    avatar = "🧑" if role == "user" else "🤖"
+    with st.chat_message(role, avatar=avatar):
+        if role == "user":
+            st.markdown(f"<div class='user-box'>{content}</div>", unsafe_allow_html=True)
+        else:
+            ref_html = ""
+            if sources:
+                refs = ", ".join(sources)
+                ref_html = f"<div class='ref'>📄 Referensi: {refs}</div>"
+            st.markdown(f"<div class='bot-box'>{content}{ref_html}</div>", unsafe_allow_html=True)
 
-    if msg["role"] == "user":
 
-        st.markdown(
-            f"""
-            <div class='user-box'>
-            {msg['content']}
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
-
-    else:
-
-        st.markdown(
-            f"""
-            <div class='bot-box'>
-            {msg['content']}
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
-
-# ==================================
-# CHAT INPUT
-# ==================================
-
-prompt = st.chat_input(
-    "Ketik pertanyaan..."
-)
-
-# ==================================
-# FAQ CLICK
-# ==================================
-
-if "quick_question" in st.session_state:
-
-    prompt = st.session_state.quick_question
-
-    del st.session_state.quick_question
-
-# ==================================
-# PROCESS QUESTION
-# ==================================
-
-if prompt:
-
-    st.session_state.messages.append({
-        "role": "user",
-        "content": prompt
-    })
-
+def process_question(question):
     with st.spinner("Mencari jawaban..."):
+        answer, sources = safe_ask(st.session_state.bot, question)
 
-        answer = bot.ask(prompt)
-
+    st.session_state.messages.append({"role": "user", "content": question})
     st.session_state.messages.append({
         "role": "assistant",
-        "content": answer
+        "content": answer,
+        "sources": sources,
     })
 
+# ======================================================
+# TOMBOL FAQ
+# ======================================================
+
+st.markdown("<div style='margin-bottom:8px;'></div>", unsafe_allow_html=True)
+faq_cols = st.columns(len(FAQ_QUESTIONS))
+for col, question in zip(faq_cols, FAQ_QUESTIONS):
+    with col:
+        if st.button(question, key=f"faq_{question}"):
+            st.session_state.pending_prompt = question
+
+# ======================================================
+# RENDER RIWAYAT CHAT
+# ======================================================
+
+for msg in st.session_state.messages:
+    render_message(msg["role"], msg["content"], msg.get("sources"))
+
+# ======================================================
+# PROSES PERTANYAAN DARI TOMBOL FAQ (jika ada)
+# ======================================================
+
+if st.session_state.pending_prompt:
+    question = st.session_state.pending_prompt
+    st.session_state.pending_prompt = None
+    process_question(question)
     st.rerun()
 
-# ==================================
-# RESET BUTTON
-# ==================================
+# ======================================================
+# INPUT CHAT
+# ======================================================
 
-st.markdown("<br>", unsafe_allow_html=True)
-
-if st.button("Reset Chat"):
-
-    st.session_state.messages = []
-
-    bot.reset_history()
-
+if prompt := st.chat_input("Ketik pertanyaan..."):
+    process_question(prompt)
     st.rerun()
+
+# ======================================================
+# RESET CHAT
+# ======================================================
+
+with st.container():
+    reset_col = st.columns([3, 1, 3])[1]
+    with reset_col:
+        if st.button("🔄 Reset Chat"):
+            st.session_state.messages = []
+            st.session_state.bot.reset_history()
+            st.rerun()
