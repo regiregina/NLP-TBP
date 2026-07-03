@@ -2,79 +2,238 @@ import streamlit as st
 import os
 from RAG import PKKMB_QA
 
-# ======================================================
 # KONFIGURASI HALAMAN
-# ======================================================
 
 st.set_page_config(page_title="PKKMB FATISDA AI", layout="wide")
 
-# ======================================================
-# PALET WARNA RESMI
-# ======================================================
-COLOR_BG_START = "#27153D"
-COLOR_BG_END = "#3E828E"
-COLOR_FAQ_BTN = "#F6B6B7"
-COLOR_USER_BUBBLE = "#FFEBED"
-COLOR_BOT_BUBBLE = "#A6C9B6"
-COLOR_TEXT_DARK = "#27153D"
+# PALET WARNA BARU: retro hand-drawn craft (cream/olive/biru muda/merah)
 
-FAQ_QUESTIONS = [
-    "Apa itu PKKMB FATISDA?",
-    "Kapan jadwal pelaksanaan PKKMB?",
-    "Apa saja perlengkapan yang wajib dibawa?",
-    "Bagaimana ketentuan seragam PKKMB?",
-]
+COLOR_CREAM = "#F6EFDC"
+COLOR_STRIPE_OLIVE = "#ABA36B"
+COLOR_STRIPE_BLUE = "#CBE1E3"
+COLOR_ACCENT_RED = "#C1392B"
+COLOR_TEXT_DARK = "#3A2A18"
+COLOR_BORDER_DARK = "#3A2A18"
+COLOR_USER_BUBBLE = "#FFFFFF"
+COLOR_BOT_BUBBLE = "#CBE1E3"
 
-# ======================================================
 # CSS
-#
-# Catatan perbaikan:
-# - Semua warna dibatasi HANYA pada palet resmi di atas.
-# - div[data-testid="stBottom"] & turunannya dipaksa transparan
-#   agar tidak ada strip hitam bawaan tema Streamlit yang muncul
-#   di sekitar stChatInput / footer.
-# - header/footer/menu bawaan Streamlit dihilangkan total
-#   (display:none), bukan hanya disembunyikan, supaya tidak
-#   menyisakan strip warna gelap kosong.
-# - Bubble chat sekarang dirender DI DALAM st.chat_message,
-#   sehingga tidak ada tag <div> yang bocor/terpotong antar
-#   pemanggilan st.markdown (setiap pesan = satu blok HTML utuh).
-# ======================================================
 
 st.markdown(f"""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@400;700&family=Patrick+Hand&family=Poppins:wght@400;500;600&display=swap');
 
-#MainMenu{{ display:none; }}
-footer{{ display:none; }}
-header{{ display:none; }}
+#MainMenu {{ visibility: hidden !important; }}
+footer {{ display: none !important; }}
+header[data-testid="stHeader"] {{ display: none !important; }}
+[data-testid="stToolbar"] {{ display: none !important; visibility: hidden !important; }}
+[data-testid="stDecoration"] {{ display: none !important; }}
 
 .stApp{{
-    background: linear-gradient(135deg, {COLOR_BG_START} 0%, {COLOR_BG_END} 100%) !important;
+    background:
+        repeating-linear-gradient(
+            90deg,
+            {COLOR_STRIPE_BLUE} 0px, {COLOR_STRIPE_BLUE} 70px,
+            {COLOR_STRIPE_OLIVE} 70px, {COLOR_STRIPE_OLIVE} 140px
+        ) !important;
+}}
+
+/* Cegah browser "scroll anchoring" bikin halaman auto-lompat
+   pas tinggi konten berubah (misal waktu panel Tips dibuka/tutup) */
+html, body, .stApp, [data-testid="stAppViewContainer"]{{
+    overflow-anchor:none;
+}}
+
+* {{
+    font-family:'Poppins', sans-serif;
 }}
 
 .block-container{{
-    padding-top:2rem;
-    padding-bottom:7rem;
-    max-width:900px;
+    padding-top:90px;
+    padding-bottom:9rem;
+    max-width:820px;
 }}
 
-/* ---------- Judul ---------- */
+/* ---------- Nav bar full-bleed (logo) ---------- */
+
+.nav-bar{{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    z-index:998;
+    background:{COLOR_CREAM};
+    padding:18px 40px;
+    display:flex;
+    align-items:center;
+    border-bottom:3px solid {COLOR_BORDER_DARK};
+}}
+
+.nav-logo{{
+    font-family:'Mountains of Christmas', cursive;
+    font-weight:700;
+    font-size:26px;
+    color:{COLOR_ACCENT_RED};
+}}
+
+/* ---------- Kartu kertas (hero, saat belum ada chat) ---------- */
+
+.hero-wrap{{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}}
+
+/* min-height cuma dipaksa di sini, saat class .hero-empty ikut
+   dipasang (state: belum ada chat DAN panel Tips lagi ketutup) */
+.hero-wrap.hero-empty{{
+    min-height:45vh;
+}}
+
+.paper-card{{
+    background:{COLOR_CREAM};
+    border:2.5px solid {COLOR_BORDER_DARK};
+    border-radius:18px;
+    box-shadow:8px 8px 0px rgba(58,42,24,0.25);
+    padding:44px 52px;
+    text-align:center;
+    max-width:480px;
+}}
 
 .app-title{{
-    text-align:center;
-    color:{COLOR_USER_BUBBLE};
-    font-size:32px;
+    font-family:'Mountains of Christmas', cursive;
     font-weight:700;
-    margin-bottom:4px;
-    letter-spacing:-0.3px;
+    color:{COLOR_TEXT_DARK};
+    font-size:46px;
+    letter-spacing:0px;
+    margin-bottom:10px;
+    line-height:1.1;
 }}
 
 .app-subtitle{{
+    font-family:'Mountains of Christmas', cursive;
+    font-weight:700;
+    color:{COLOR_TEXT_DARK};
+    opacity:0.85;
+    font-size:20px;
+    margin-bottom:18px;
+}}
+
+.empty-hint{{
+    font-family:'Mountains of Christmas', cursive;
+    font-weight:700;
+    color:{COLOR_ACCENT_RED};
+    font-size:19px;
+}}
+
+/* ---------- Judul compact saat chat sudah berjalan ----------
+    Sebelumnya teks ini langsung nempel di atas background garis-garis
+    tanpa alas, jadi "nyaru"/susah kebaca. Sekarang dikasih pita
+   cream solid di belakangnya. */
+
+.title-compact{{
     text-align:center;
-    color:{COLOR_USER_BUBBLE};
-    opacity:0.75;
-    font-size:14px;
+    padding:14px 20px;
     margin-bottom:20px;
+    background:{COLOR_CREAM};
+    border:2px solid {COLOR_BORDER_DARK};
+    border-radius:14px;
+    box-shadow:5px 5px 0px rgba(58,42,24,0.2);
+}}
+
+.title-compact .app-title{{
+    font-size:26px;
+    margin-bottom:4px;
+}}
+
+.title-compact .app-subtitle{{
+    font-size:14px;
+    margin-bottom:0;
+}}
+
+/* ---------- Baris Tombol Tips & Reset: fixed, berdampingan ----------
+    Perbaikan dari versi sebelumnya: nth-of-type di div.stButton gak
+    reliable karena tiap st.button() dibungkus container-nya sendiri
+    (jadi masing-masing selalu "urutan ke-1" relatif ke parent-nya
+    sendiri -> keduanya numpuk di titik yang sama).
+    Sekarang yang di-fixed itu BARISNYA (stHorizontalBlock, dari
+    st.columns), bukan tombolnya satu-satu -- di dalam baris itu
+    flexbox otomatis nyusun tombolnya berdampingan. */
+
+div[data-testid="stHorizontalBlock"]{{
+    position:fixed;
+    top:14px;
+    right:28px;
+    z-index:999;
+    width:auto !important;
+    gap:10px;
+}}
+
+div[data-testid="stHorizontalBlock"] div[data-testid="column"]{{
+    width:auto !important;
+    flex:0 0 auto !important;
+    min-width:0 !important;
+}}
+
+div.stButton > button{{
+    border-radius:10px;
+    border:2px solid {COLOR_BORDER_DARK};
+    background:{COLOR_CREAM};
+    color:{COLOR_TEXT_DARK};
+    font-family:'Patrick Hand', cursive;
+    font-weight:400;
+    font-size:15px;
+    padding:6px 16px;
+    white-space:nowrap;
+    transition:transform 0.15s ease;
+}}
+
+div.stButton > button:hover{{
+    transform:translateY(-1px);
+    color:{COLOR_ACCENT_RED};
+    border-color:{COLOR_ACCENT_RED};
+}}
+
+/* ---------- Panel "Tips Bertanya" ---------- */
+
+.tips-card{{
+    background:{COLOR_CREAM};
+    border:2.5px solid {COLOR_BORDER_DARK};
+    border-radius:16px;
+    box-shadow:6px 6px 0px rgba(58,42,24,0.2);
+    padding:24px 28px;
+    margin-bottom:22px;
+}}
+
+.tips-card h4{{
+    font-family:'Mountains of Christmas', cursive;
+    font-weight:700;
+    font-size:24px;
+    color:{COLOR_TEXT_DARK};
+    margin:0 0 10px 0;
+}}
+
+.tips-card p{{
+    font-size:14px;
+    color:{COLOR_TEXT_DARK};
+    margin:0 0 6px 0;
+    font-weight:600;
+}}
+
+.tips-card ul{{
+    margin:0 0 14px 0;
+    padding-left:22px;
+}}
+
+.tips-card ul:last-child{{
+    margin-bottom:0;
+}}
+
+.tips-card li{{
+    font-size:14px;
+    color:{COLOR_TEXT_DARK};
+    margin-bottom:4px;
+    line-height:1.4;
 }}
 
 /* ---------- Bubble chat ---------- */
@@ -86,6 +245,7 @@ header{{ display:none; }}
     border-radius:16px 16px 4px 16px;
     font-size:15px;
     line-height:1.5;
+    border:2px solid {COLOR_BORDER_DARK};
 }}
 
 .bot-box{{
@@ -95,46 +255,27 @@ header{{ display:none; }}
     border-radius:16px 16px 16px 4px;
     font-size:15px;
     line-height:1.5;
+    border:2px solid {COLOR_BORDER_DARK};
 }}
 
 .ref{{
-    font-size:0.8em;
+    font-family:'Patrick Hand', cursive;
+    font-size:0.95em;
     color:{COLOR_TEXT_DARK};
     opacity:0.7;
-    font-style:italic;
     margin-top:10px;
-    font-weight:600;
 }}
 
-/* Hilangkan background bawaan avatar/container st.chat_message
-   supaya warna bubble kustom di atas yang terlihat */
 div[data-testid="stChatMessage"]{{
     background:transparent !important;
-    padding:4px 0 !important;
-}}
-
-/* ---------- Tombol FAQ & Reset ---------- */
-
-div.stButton > button{{
-    width:100%;
-    border-radius:12px;
-    border:none;
-    background:{COLOR_FAQ_BTN};
-    color:{COLOR_TEXT_DARK};
-    font-weight:600;
-    padding:10px 14px;
-    transition:opacity 0.15s ease;
-}}
-
-div.stButton > button:hover{{
-    opacity:0.85;
-    color:{COLOR_TEXT_DARK};
+    padding:6px 0 !important;
 }}
 
 /* ---------- Chat input (bagian bawah layar) ---------- */
 
 div[data-testid="stBottom"]{{
-    background:transparent !important;
+    background:{COLOR_STRIPE_OLIVE} !important;
+    box-shadow:0 -6px 0px rgba(58,42,24,0.15);
 }}
 
 div[data-testid="stBottom"] > div{{
@@ -143,16 +284,19 @@ div[data-testid="stBottom"] > div{{
 
 div[data-testid="stBottomBlockContainer"]{{
     background:transparent !important;
+    max-width:820px;
+    padding-top:12px;
+    padding-bottom:16px;
 }}
 
 div[data-testid="stChatInput"]{{
-    background:#FFFFFF !important;
-    border:1px solid {COLOR_USER_BUBBLE};
-    border-radius:16px;
+    background:{COLOR_CREAM} !important;
+    border:2.5px solid {COLOR_BORDER_DARK} !important;
+    border-radius:14px;
 }}
 
 div[data-testid="stChatInput"] textarea{{
-    background:#FFFFFF !important;
+    background:{COLOR_CREAM} !important;
     color:{COLOR_TEXT_DARK} !important;
 }}
 
@@ -162,7 +306,8 @@ div[data-testid="stChatInput"] textarea::placeholder{{
 }}
 
 div[data-testid="stChatInput"] button{{
-    background:{COLOR_BG_END} !important;
+    background:{COLOR_ACCENT_RED} !important;
+    border-radius:8px !important;
 }}
 
 div[data-testid="stChatInput"] button svg{{
@@ -170,11 +315,11 @@ div[data-testid="stChatInput"] button svg{{
 }}
 
 </style>
+
+<div class='nav-bar'><span class='nav-logo'>pkkmb fatisda ai</span></div>
 """, unsafe_allow_html=True)
 
-# ======================================================
 # INISIALISASI BOT & STATE
-# ======================================================
 
 if "bot" not in st.session_state:
     st.session_state.bot = PKKMB_QA(api_key=os.getenv("GROQ_API_KEY"))
@@ -183,30 +328,75 @@ if "bot" not in st.session_state:
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-if "pending_prompt" not in st.session_state:
-    st.session_state.pending_prompt = None
+if "show_tips" not in st.session_state:
+    st.session_state.show_tips = False
 
-# ======================================================
-# JUDUL
-# ======================================================
+# TOMBOL TIPS & RESET 
 
-st.markdown("<div class='app-title'>PKKMB FATISDA AI</div>", unsafe_allow_html=True)
-st.markdown(
-    "<div class='app-subtitle'>Tanya jawab seputar PKKMB FATISDA berbasis dokumen resmi</div>",
-    unsafe_allow_html=True,
-)
+tips_btn_col, reset_btn_col = st.columns(2)
+with tips_btn_col:
+    if st.button("💡 tips"):
+        st.session_state.show_tips = not st.session_state.show_tips
+with reset_btn_col:
+    if st.button("🔄 reset"):
+        st.session_state.messages = []
+        st.session_state.bot.reset_history()
+        st.rerun()
 
-# ======================================================
-# FUNGSI BANTU: PENANGKAPAN RESPONS BACKEND SECARA AMAN
-#
-# Fungsi ini TIDAK PERNAH melakukan unpacking langsung
-# seperti "ans, src = bot.ask(...)". Semua kemungkinan
-# bentuk hasil (tuple 2 elemen, tuple/list dengan jumlah
-# lain, dict, atau string polos) ditangani secara eksplisit
-# lewat isinstance/len, sehingga error
-# "too many/few values to unpack" tidak akan pernah membuat
-# aplikasi crash lagi, apa pun yang dikembalikan oleh backend.
-# ======================================================
+# PANEL TIPS BERTANYA
+
+if st.session_state.show_tips:
+    st.markdown(
+        """
+        <div class='tips-card'>
+            <h4>💡 Tips Bertanya</h4>
+            <p>Agar chatbot memberikan jawaban yang lebih akurat:</p>
+            <ul>
+                <li>Gunakan pertanyaan yang spesifik.</li>
+                <li>Sebutkan topik yang ingin dicari.</li>
+                <li>Hindari pertanyaan yang terlalu umum.</li>
+            </ul>
+            <p>Contoh pertanyaan:</p>
+            <ul>
+                <li>Bagaimana ketentuan seragam PKKMB?</li>
+                <li>Apa saja perlengkapan yang wajib dibawa?</li>
+                <li>Bagaimana cara pembayaran UKT melalui BNI?</li>
+                <li>Berapa total SKS yang harus diselesaikan?</li>
+                <li>Apa syarat mengajukan cuti kuliah?</li>
+            </ul>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+# HERO: kartu kertas (kosong) ATAU judul compact (sudah chat)
+
+if not st.session_state.messages:
+    hero_class = "hero-wrap" if st.session_state.show_tips else "hero-wrap hero-empty"
+    st.markdown(
+        f"""
+        <div class='{hero_class}'>
+            <div class='paper-card'>
+                <div class='app-title'>tanya di sini!</div>
+                <div class='app-subtitle'>Asisten AI buat jawab pertanyaan seputar PKKMB FATISDA</div>
+                <div class='empty-hint'>Ketik pertanyaan kamu di bawah ini ya</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+else:
+    st.markdown(
+        """
+        <div class='title-compact'>
+            <div class='app-title'>tanya di sini!</div>
+            <div class='app-subtitle'>Asisten AI buat jawab pertanyaan seputar PKKMB FATISDA</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+# FUNGSI BANTU: PENANGKAPAN RESPONS BACKEND
 
 def safe_ask(bot, question):
     try:
@@ -222,7 +412,6 @@ def safe_ask(bot, question):
             answer, sources = result[0], result[1]
         elif len(result) == 1:
             answer, sources = result[0], []
-        # len(result) == 0 -> pakai default di atas
     elif isinstance(result, dict):
         answer = result.get("answer", answer)
         sources = result.get("sources", [])
@@ -241,8 +430,6 @@ def safe_ask(bot, question):
 
 
 def render_message(role, content, sources=None):
-    """Render satu pesan sebagai satu blok HTML utuh di dalam
-    st.chat_message, supaya tidak ada tag <div> yang bocor."""
     avatar = "🧑" if role == "user" else "🤖"
     with st.chat_message(role, avatar=avatar):
         if role == "user":
@@ -266,50 +453,13 @@ def process_question(question):
         "sources": sources,
     })
 
-# ======================================================
-# TOMBOL FAQ
-# ======================================================
-
-st.markdown("<div style='margin-bottom:8px;'></div>", unsafe_allow_html=True)
-faq_cols = st.columns(len(FAQ_QUESTIONS))
-for col, question in zip(faq_cols, FAQ_QUESTIONS):
-    with col:
-        if st.button(question, key=f"faq_{question}"):
-            st.session_state.pending_prompt = question
-
-# ======================================================
 # RENDER RIWAYAT CHAT
-# ======================================================
 
 for msg in st.session_state.messages:
     render_message(msg["role"], msg["content"], msg.get("sources"))
 
-# ======================================================
-# PROSES PERTANYAAN DARI TOMBOL FAQ (jika ada)
-# ======================================================
-
-if st.session_state.pending_prompt:
-    question = st.session_state.pending_prompt
-    st.session_state.pending_prompt = None
-    process_question(question)
-    st.rerun()
-
-# ======================================================
 # INPUT CHAT
-# ======================================================
 
 if prompt := st.chat_input("Ketik pertanyaan..."):
     process_question(prompt)
     st.rerun()
-
-# ======================================================
-# RESET CHAT
-# ======================================================
-
-with st.container():
-    reset_col = st.columns([3, 1, 3])[1]
-    with reset_col:
-        if st.button("🔄 Reset Chat"):
-            st.session_state.messages = []
-            st.session_state.bot.reset_history()
-            st.rerun()

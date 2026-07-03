@@ -1,0 +1,11 @@
+=====================================
+EVALUASI RAG PKKMB FATISDA
+=====================================
+
+Jumlah Query           : 20
+Retrieval Recall@3     : 100.00%
+Average ROUGE-L        : 39.56%
+
+Keterangan:
+- Recall@3 mengukur apakah dokumen sumber yang benar berhasil ditemukan pada Top-3 retrieval.
+- ROUGE-L mengukur kemiripan jawaban chatbot terhadap ground truth.
